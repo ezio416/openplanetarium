@@ -1,4 +1,1 @@
-enum E : int {
-    a = -1,
-    b
-}
+string s = "hello";

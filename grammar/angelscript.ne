@@ -6,11 +6,19 @@
 const moo = require("moo")
 
 const lexer = moo.compile({
-    string: {  // TODO just copied from an example
-        match: /"(?:[^\n\\"]|\\["\\ntbfr])*"/,
-        value: v => JSON.parse(v)
-    },
     // TODO comments
+    docstring: {
+        match: /"""[^]*"""/,
+        value: v => v.slice(3, -3)
+    },
+    dqstring: {
+        match: /"(?:[^\n\\"]|\\(?:\n|[0\\"nrt]|[ux][0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}))*"/,
+        value: v => v.slice(1, -1)
+    },
+    sqstring: {
+        match: /'(?:[^\n\\']|\\(?:\n|[0\\'nrt]|[ux][0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}))*'/,
+        value: v => v.slice(1, -1)
+    },
     identifier: {
         match: /[A-Z_a-z][0-9A-Z_a-z]*/,
         type: moo.keywords({
@@ -927,9 +935,9 @@ assign_op -> (
 id -> %identifier {% d => token(d[0]) %}
 
 literal -> number   {% id %}
-literal -> %string  {% d => { d[0].value = d[0].text.slice(1, -1); return token(d[0]) } %}
-literal -> boolean  {% d => { d[0].value = d[0].text === "true";   return token(d[0]) } %}
-literal -> %kw_null {% d => { d[0].value = null;                   return token(d[0]) } %}
+literal -> string   {% id %}
+literal -> boolean  {% d => { d[0].value = d[0].text === "true"; return token(d[0]) } %}
+literal -> %kw_null {% d => { d[0].value = null;                 return token(d[0]) } %}
 
 number -> (
     %num_scientific
@@ -938,6 +946,18 @@ number -> (
     | %num_octal
     | %num_binary
     | %num_integer
+) {% d => token(d[0][0]) %}
+
+string -> string ( _ string ):+ {% d => {
+    return {
+        parse_type: "string",
+        children:   [ d[0] ].concat(...d[1].map(v => v[1]))
+    }
+} %}
+string -> (
+    %sqstring
+    | %dqstring
+    | %docstring
 ) {% d => token(d[0][0]) %}
 
 boolean -> (
