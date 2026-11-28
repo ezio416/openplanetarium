@@ -8,8 +8,9 @@ const moo = require("moo")
 const lexer = moo.compile({
     // TODO comments
     docstring: {
-        match: /"""[^]*"""/,
-        value: v => v.slice(3, -3)
+        match:      /"""[^]*"""/,
+        lineBreaks: true,
+        value:      v => v.slice(3, -3)
     },
     dqstring: {
         match: /"(?:[^\n\\"]|\\(?:\n|[0\\"nrt]|[ux][0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}))*"/,
